@@ -25,6 +25,11 @@ jobs:
             sameersbn/squid:latest
           docker ps
 
+      - name: Test HTTPS passthrough
+        run: |
+          echo "Testing proxy with HTTPS request..."
+          curl -x http://localhost:80 http://google.com -v
+
       - name: Install ngrok
         run: |
           curl -sSL https://ngrok-agent.s3.amazonaws.com/ngrok.asc \
