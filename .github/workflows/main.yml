@@ -7,52 +7,24 @@ on:
       - main
 
 jobs:
-  proxy-with-ngrok:
+  proxy-job:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker
-        uses: docker/setup-buildx-action@v3
-
-      - name: Run Squid proxy in background on port 80
+      - name: Install dependencies
         run: |
-          docker run -d \
-            --name squid-proxy \
-            -p 80:3128 \
-            sameersbn/squid:latest
-          docker ps
+          sudo apt-get update
+          sudo apt-get install -y python3-pip
+          pip3 install proxy.py
+
+      - name: Start proxy.py on port 80
+        run: |
+          nohup proxy --hostname 0.0.0.0 --port 80 &
+          sleep 3
 
       - name: Test HTTPS passthrough
         run: |
           echo "Testing proxy with HTTPS request..."
-          curl -x http://localhost:80 http://google.com -v
-
-      - name: Install ngrok
-        run: |
-          curl -sSL https://ngrok-agent.s3.amazonaws.com/ngrok.asc \
-            | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null
-          echo "deb https://ngrok-agent.s3.amazonaws.com bookworm main" \
-            | sudo tee /etc/apt/sources.list.d/ngrok.list
-          sudo apt update
-          sudo apt install -y ngrok
-
-      - name: Configure ngrok authtoken
-        run: |
-          ngrok config add-authtoken 38e34Luh43j1csQO3fF6HKq02ul_2Q72nuQJAG6LuG1jneimq
-      
-      - name: Start ngrok tunnel to port 80
-        run: |
-          nohup ngrok http 80 > ngrok.log &
-          sleep 5
-          echo "Ngrok tunnel started. Logs:"
-          cat ngrok.log
-
-      - name: Keep instance alive for 10 minutes
-        run: |
-          echo "Keeping runner alive for 10 minutes..."
-          sleep 600
-          echo "Done. Runner will now exit."
-
+          curl -x http://localhost:80 http://google.com -v --max-time 10
