@@ -21,8 +21,17 @@ jobs:
           
       - name: Start proxy.py on port 8080
         run: |
-          nohup proxy --hostname 0.0.0.0 --port 8080 --plugins proxy.plugin.TransparentProxyPlugin > proxy.log 2>&1 &
+          nohup proxy --hostname 0.0.0.0 --port 8080 > proxy.log 2>&1 &
           sleep 3
+      
+      - name: Show proxy logs
+        run: cat proxy.log
+      
+      - name: Check listening ports
+        run: |
+          sudo lsof -i -P -n | grep LISTEN || true
+          ps aux | grep proxy || true
+
           
       - name: Test HTTPS passthrough
         run: |
